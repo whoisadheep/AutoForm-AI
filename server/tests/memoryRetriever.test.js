@@ -727,6 +727,77 @@ describe('MemoryRetriever — Job & Registration Form Slots (State, District, Co
   });
 });
 
+describe('MemoryRetriever — Custom User-Defined Fields & Specific Answers', () => {
+  const profileWithCustomFields = {
+    identity: {
+      fullName: 'Alex Rivera',
+      email: 'alex@example.com'
+    },
+    education: {
+      university: 'UC Berkeley'
+    },
+    customFields: [
+      { label: 'Blood Group', value: 'O+' },
+      { label: 'Driving License', value: 'DL-0420110012345' },
+      { label: 'Mother Tongue', value: 'Tamil' },
+      { label: 'Category', value: 'OBC' }
+    ]
+  };
+
+  test('resolves direct slot from custom fields when question contains label', () => {
+    const res1 = resolveDirectSlot('What is your Blood Group?', profileWithCustomFields);
+    assert.deepStrictEqual(res1, { key: 'Blood Group', value: 'O+' });
+
+    const res2 = resolveDirectSlot('Enter Driving License No', profileWithCustomFields);
+    assert.deepStrictEqual(res2, { key: 'Driving License', value: 'DL-0420110012345' });
+
+    const res3 = resolveDirectSlot('Mother Tongue / First Language', profileWithCustomFields);
+    assert.deepStrictEqual(res3, { key: 'Mother Tongue', value: 'Tamil' });
+  });
+
+  test('resolves direct choice from custom fields against dropdown/radio options', () => {
+    const bloodChoices = ['A+', 'B+', 'O+', 'AB+', 'O-'];
+    const resChoice1 = resolveDirectChoice('Select Blood Group', bloodChoices, profileWithCustomFields);
+    assert.deepStrictEqual(resChoice1, { key: 'Blood Group', answer: 'O+' });
+
+    const categoryChoices = ['General', 'OBC', 'SC', 'ST', 'EWS'];
+    const resChoice2 = resolveDirectChoice('Candidate Category / Caste', categoryChoices, profileWithCustomFields);
+    assert.deepStrictEqual(resChoice2, { key: 'Category', answer: 'OBC' });
+  });
+
+  test('buildSmartMemoryContext includes [USER-DEFINED CUSTOM FIELDS] block', () => {
+    const ctx = buildSmartMemoryContext({
+      question: 'Tell us any additional personal background details that might assist your verification.',
+      memoryProfile: profileWithCustomFields
+    });
+
+    assert.ok(ctx.includes('[USER-DEFINED CUSTOM FIELDS]'));
+    assert.ok(ctx.includes('• Blood Group: O+'));
+    assert.ok(ctx.includes('• Driving License: DL-0420110012345'));
+    assert.ok(ctx.includes('• Mother Tongue: Tamil'));
+  });
+
+  test('supports key-value object map fallback for customFields', () => {
+    const profileWithMap = {
+      identity: { fullName: 'Samir Patel' },
+      customFields: {
+        'Police Station': 'Indiranagar Police Station',
+        'Identification Mark': 'Mole on right cheek'
+      }
+    };
+
+    const slot = resolveDirectSlot('Nearest Police Station', profileWithMap);
+    assert.deepStrictEqual(slot, { key: 'Police Station', value: 'Indiranagar Police Station' });
+
+    const ctx = buildSmartMemoryContext({
+      question: 'Describe your visible identification marks',
+      memoryProfile: profileWithMap
+    });
+    assert.ok(ctx.includes('[DIRECT MATCH FACT]\nIdentification Mark: Mole on right cheek'));
+  });
+});
+
+
 
 
 

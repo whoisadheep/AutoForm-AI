@@ -1248,12 +1248,78 @@ const FormEngine = {
                         return true;
                     }
                 }
-                // Check chrome.storage.local for storedResume
+                // Check chrome.storage.local for storedResume, storedPhoto, and storedSignature
                 if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
                     return new Promise((resolve) => {
-                        chrome.storage.local.get(['storedResume'], (data) => {
+                        chrome.storage.local.get(['storedResume', 'storedPhoto', 'storedSignature'], async (data) => {
+                            const resizer = (typeof AutoFormImageResizer !== 'undefined')
+                                ? AutoFormImageResizer
+                                : (globalThis.AutoFormImageResizer || null);
+
+                            const labelContext = (question.text || '') + ' ' + (question.element ? (question.element.innerText || '') : '') + ' ' + (fileInput.name || '') + ' ' + (fileInput.id || '');
+                            const docType = resizer ? resizer.detectDocumentType(labelContext) : 'unknown';
+
+                            // 1. Photo Upload
+                            if (docType === 'photo' && data.storedPhoto && data.storedPhoto.dataUrl) {
+                                try {
+                                    if (resizer && typeof resizer.resizeAndCompressImage === 'function') {
+                                        const constraints = resizer.parseUploadConstraints(labelContext);
+                                        const processed = await resizer.resizeAndCompressImage(data.storedPhoto.dataUrl, {
+                                            minKb: constraints.minKb || 20,
+                                            maxKb: constraints.maxKb || 50,
+                                            targetWidth: constraints.width || 200,
+                                            targetHeight: constraints.height || 230,
+                                            format: constraints.format || 'image/jpeg',
+                                            fileName: data.storedPhoto.fileName || 'passport_photo.jpg'
+                                        });
+                                        const success = attachFn(fileInput, {
+                                            dataUrl: processed.dataUrl,
+                                            fileName: processed.fileName,
+                                            fileType: 'image/jpeg'
+                                        });
+                                        return resolve(success);
+                                    }
+                                    return resolve(attachFn(fileInput, data.storedPhoto));
+                                } catch (e) {
+                                    console.warn('[AutoForm] Photo resize fallback:', e);
+                                    return resolve(attachFn(fileInput, data.storedPhoto));
+                                }
+                            }
+
+                            // 2. Signature Upload
+                            if (docType === 'signature' && data.storedSignature && data.storedSignature.dataUrl) {
+                                try {
+                                    if (resizer && typeof resizer.resizeAndCompressImage === 'function') {
+                                        const constraints = resizer.parseUploadConstraints(labelContext);
+                                        const processed = await resizer.resizeAndCompressImage(data.storedSignature.dataUrl, {
+                                            minKb: constraints.minKb || 10,
+                                            maxKb: constraints.maxKb || 20,
+                                            targetWidth: constraints.width || 140,
+                                            targetHeight: constraints.height || 60,
+                                            format: constraints.format || 'image/jpeg',
+                                            fileName: data.storedSignature.fileName || 'signature.jpg'
+                                        });
+                                        const success = attachFn(fileInput, {
+                                            dataUrl: processed.dataUrl,
+                                            fileName: processed.fileName,
+                                            fileType: 'image/jpeg'
+                                        });
+                                        return resolve(success);
+                                    }
+                                    return resolve(attachFn(fileInput, data.storedSignature));
+                                } catch (e) {
+                                    console.warn('[AutoForm] Signature resize fallback:', e);
+                                    return resolve(attachFn(fileInput, data.storedSignature));
+                                }
+                            }
+
+                            // 3. Resume / CV / General Document
                             if (data.storedResume) {
                                 resolve(attachFn(fileInput, data.storedResume));
+                            } else if (data.storedPhoto && docType === 'photo') {
+                                resolve(attachFn(fileInput, data.storedPhoto));
+                            } else if (data.storedSignature && docType === 'signature') {
+                                resolve(attachFn(fileInput, data.storedSignature));
                             } else {
                                 resolve(false);
                             }

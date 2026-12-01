@@ -118,6 +118,14 @@ module.exports = {
         .filter(Boolean),
 
     providers: {
+        custom: {
+            name: 'custom',
+            enabled: process.env.CUSTOM_MODEL_ENABLED === 'true' || Boolean(process.env.CUSTOM_MODEL_ENDPOINT),
+            endpoint: process.env.CUSTOM_MODEL_ENDPOINT || 'http://localhost:11434/v1/chat/completions',
+            model: process.env.CUSTOM_MODEL_NAME || 'autoform-qwen1.5b',
+            apiKey: process.env.CUSTOM_MODEL_API_KEY || 'local',
+            timeoutMs: parseInt(process.env.CUSTOM_MODEL_TIMEOUT_MS || '12000', 10)
+        },
         laya: {
             name: 'laya',
             enabled: process.env.ENABLE_LAYA === 'true' || process.env.ENABLE_LAYA === '1',

@@ -1,0 +1,320 @@
+﻿.RedLabel {
+    font: bold 10px Verdana
+}
+
+.NewsBgColor {
+    background-color: #ffc;
+    border: 1px solid #000
+}
+
+body {
+    font-family: Segoe UI,Verdana,Arial,Helvetica,sans-serif;
+    font-size: 13px;
+    margin: 0;
+    padding: 0 0 20px 0
+}
+
+.cbreadCrumb {
+    font-family: Segoe UI,Verdana,Arial,Helvetica,sans-serif;
+    font-size: 11px;
+    color: #333;
+    margin: 5px;
+    padding: 0 0 7px 0;
+    height: 10px
+}
+
+#wrapper {
+    width: 90%;
+    padding: 0;
+    margin: 5px auto 0 auto;
+    height: auto;
+    text-align: left;
+    border: 1px solid #ddd
+}
+
+#header {
+    margin: 0;
+    padding: 0;
+    height: auto;
+    width: auto;
+    background-color: #f1f1f1
+}
+
+#container {
+    padding: 0;
+    margin: 0;
+    background-attachment: scroll;
+    background-repeat: repeat-y;
+    background-position: 0 0;
+    height: 1%;
+    width: auto
+}
+
+#left {
+    margin: 0;
+    width: 10%;
+    height: 100%;
+    background-color: Blue;
+    padding: 10px 20px 10px 20px;
+    float: left
+}
+
+#nav {
+    margin: 0;
+    padding: 0;
+    list-style-image: none;
+    list-style-type: none
+}
+
+    #nav li {
+        margin: 0;
+        padding: 0;
+        display: block;
+        background-attachment: scroll;
+        background-repeat: no-repeat;
+        background-position: 0 50%
+    }
+
+        #nav li a:link, #nav li a:visited, #nav li a:active {
+            color: #666;
+            text-decoration: none;
+            display: block;
+            margin: 0;
+            padding: 3px 15px 3px 15px;
+            width: 130px
+        }
+
+        #nav li a:hover {
+            color: #999;
+            text-decoration: none
+        }
+
+#center {
+    height: 100%;
+    width: 100%;
+    padding: 0;
+    float: left;
+    margin: 0
+}
+
+h1 {
+    font-weight: bold;
+    margin: 0;
+    padding: 0
+}
+
+#right {
+    padding: 10px 20px 10px 20px;
+    height: auto;
+    width: 15%;
+    float: left;
+    margin: 0 0 0 6px
+}
+
+.clearer {
+    font-size: 0;
+    line-height: 0;
+    display: block;
+    margin: 0;
+    padding: 0;
+    clear: both;
+    height: 0;
+    width: auto
+}
+
+#footer {
+    margin: 10px 0 0 0;
+    text-align: center;
+    padding: 15px 0 15px 0;
+    background-color: #f1f1f1
+}
+
+    #footer p {
+        color: #999;
+        margin: 0 auto 0 auto;
+        padding: 0
+    }
+
+    #footer a:link, #footer a:visited, #footer a:active {
+        color: #999;
+        text-decoration: none
+    }
+
+    #footer a:hover {
+        color: #ccc;
+        text-decoration: none
+    }
+
+th {
+    text-align: center
+}
+
+.empdettd {
+    line-height: 130% !important;
+    border-bottom: .1em solid lightGrey;
+    border-top: .1em solid lightGrey;
+    border-right: .1em solid lightGrey;
+    padding: 0 .5em;
+    border-left: .1em solid lightGrey;
+    text-align: left;
+    font-weight: bold
+}
+
+.empdet {
+    border-collapse: collapse;
+    border-left: .1em solid lightGrey;
+    border-bottom: .1em solid lightGrey;
+    border-top: .1em solid lightGrey;
+    border-right: .1em solid lightGrey;
+    text-align: center
+}
+
+.fieldHeader {
+    font-family: "Segoe UI",Verdana,Calibri;
+    padding: 0 .5em;
+    text-align: left;
+    font-weight: bold
+}
+
+.DDList {
+    font-family: "Segoe UI",Verdana;
+    font-weight: bold;
+    font-size: 11px
+}
+
+.info, .success, .warning, .error, .validation {
+    border: 1px solid;
+    margin: 10px 0;
+    padding: 15px 10px 15px 50px;
+    background-repeat: no-repeat;
+    background-position: 10px center
+}
+
+.info {
+    color: #00529b;
+    background-color: #bde5f8;
+    background-image: url('info.png')
+}
+
+.success {
+    color: #4f8a10;
+    background-color: #dff2bf;
+    background-image: url('success.png')
+}
+
+.warning {
+    color: #9f6000;
+    background-color: #feefb3;
+    background-image: url('warning.png')
+}
+
+.error {
+    color: #d8000c;
+    background-color: #ffbaba;
+    background-image: url('error.png')
+}
+
+.bc {
+    color: #004eae !important;
+    text-decoration: none;
+    margin-top: -12px;
+    vertical-align: middle
+}
+
+.bcn {
+    margin-top: -12px;
+    text-decoration: none;
+    vertical-align: middle
+}
+
+a {
+    text-decoration: none
+}
+
+#marqueecontainer {
+    position: relative;
+    width: 280px;
+    height: 200px;
+    background-color: white;
+    overflow: hidden;
+    border: 3px solid orange;
+    padding: 2px;
+    padding-left: 4px;
+    text-align: justify
+}
+
+li {
+    text-align: justify;
+    font-size: 13px;
+}
+
+.text {
+    font-weight: bold;
+    width: 220px;
+}
+
+.footer {
+    position: relative;
+    bottom: 0;
+    width: 100%; /* Set the fixed height of the footer here */
+    height: 60px;
+    text-align: center;
+    background-color: #f5f5f5;
+}
+
+.req {
+    color: red;
+}
+
+.textbox {
+    font-weight: bold;
+}
+
+.err {
+    color: red !important;
+    font-weight: bold;
+}
+
+#ui-datepicker-div {
+    font-family: "Segoe UI", Verdana;
+    font-size: 11px;
+}
+
+.big {
+    font-size: 15px !important;
+}
+
+option {
+    font-weight: bold !important;
+}
+
+caption {
+    text-align: center;
+    background-color: crimson;
+    color: white;
+}
+
+#dPhoto, #dSignature {
+    filter: progid:DXImageTransform.Microsoft.AlphaImageLoader(sizingMethod=image);
+    display: none;
+}
+
+.sc {
+    text-align: center;
+    background-color: green;
+    color: white;
+}
+
+.green {
+    color: green;
+}
+
+caption {
+    caption-side: top;
+}
+
+
+.text-green-bold {
+    color : green;
+    font-weight: 700;
+}

@@ -9,6 +9,7 @@ const GeminiProvider = require('../providers/gemini');
 const NvidiaProvider = require('../providers/nvidia');
 const OpenRouterProvider = require('../providers/openrouter');
 const LayaProvider = require('../providers/laya');
+const CustomModelProvider = require('../providers/custom');
 const { CircuitBreaker } = require('./circuitBreaker');
 
 class ProviderRouter {
@@ -21,6 +22,10 @@ class ProviderRouter {
         });
 
         // Initialize enabled providers
+        if (config.providers.custom && config.providers.custom.enabled) {
+            this.providers.set('custom', new CustomModelProvider(config.providers.custom));
+            this.metrics.set('custom', { success: 0, failures: 0, avgLatencyMs: 0 });
+        }
         if (config.providers.laya && config.providers.laya.enabled) {
             this.providers.set('laya', new LayaProvider(config.providers.laya));
             this.metrics.set('laya', { success: 0, failures: 0, avgLatencyMs: 0 });
@@ -42,8 +47,8 @@ class ProviderRouter {
             this.metrics.set('nvidia', { success: 0, failures: 0, avgLatencyMs: 0 });
         }
 
-        // Priority order: Laya (System-1 local reflex) -> Groq (ultra fast) -> Gemini (ultra reliable) -> OpenRouter (free backup) -> NVIDIA (backup)
-        this.priority = ['laya', 'groq', 'gemini', 'openrouter', 'nvidia'];
+        // Priority order: Custom Fine-Tuned Model (local/dedicated) -> Laya (System-1 local reflex) -> Groq (ultra fast) -> Gemini (ultra reliable) -> OpenRouter (free backup) -> NVIDIA (backup)
+        this.priority = ['custom', 'laya', 'groq', 'gemini', 'openrouter', 'nvidia'];
     }
 
     /**
@@ -67,7 +72,7 @@ class ProviderRouter {
             (typeof questionData.customContext === 'string' && questionData.customContext.trim().length > 0)
         );
 
-        const piiAllowed = this.piiAllowedProviders || config.piiAllowedProviders || ['groq', 'gemini'];
+        const piiAllowed = this.piiAllowedProviders || config.piiAllowedProviders || ['custom', 'groq', 'gemini'];
 
         let candidateProviders;
         if (hasPersonalContext) {
@@ -86,6 +91,14 @@ class ProviderRouter {
         } else {
             // Non-PII request (general question): full multi-provider failover chain allowed
             candidateProviders = availableProviders;
+        }
+
+        // Task-Specific Routing (Specialized Form Model vs Academic Quiz/Knowledge):
+        // Our custom fine-tuned model is specialized for form fields, applicant identity,
+        // and registration dropdowns. If a question is an academic quiz, trivia, or general
+        // knowledge assessment, bypass 'custom' and route directly to general reasoning models (Groq 70B / Gemini).
+        if (this.isQuizOrAcademicQuestion(questionData)) {
+            candidateProviders = candidateProviders.filter(p => p !== 'custom');
         }
 
         const errors = [];
@@ -170,6 +183,43 @@ class ProviderRouter {
         } else {
             m.failures++;
         }
+    }
+
+    /**
+     * Determines whether a question is an academic quiz, trivia, or general knowledge question
+     * rather than a personal form or candidate registration field.
+     * @param {Object} questionData 
+     * @returns {boolean}
+     */
+    isQuizOrAcademicQuestion(questionData) {
+        if (!questionData || !questionData.question) return false;
+
+        // 1. Explicit form macro intent
+        if (questionData.formIntent === 'Quiz & Evaluation' || questionData.formIntent === 'QUIZ_EVALUATION') {
+            return true;
+        }
+
+        const q = String(questionData.question).toLowerCase().trim();
+
+        // 2. Personal profile fields are never quiz questions
+        const isProfileField = /(?:name|email|phone|mobile|address|gender|birth|dob|father|mother|degree|college|university|gpa|cgpa|roll\s*no|aadhaar|pan|photo|signature|resume|linkedin|github|portfolio|salary|experience|location|pincode|railway\s*station|guardian|caste|category|marital)/i.test(q);
+        if (isProfileField) return false;
+
+        // 3. Quiz / Knowledge question patterns (What is, Which of the following, Solve for x, True or False)
+        const isKnowledgeQuery = /^(?:what|which|who|where|when|why|how|calculate|solve|simplify|evaluate|define|identify)\b/i.test(q) ||
+                                 /\b(?:true or false|correct statement|incorrect statement|following is|time complexity|formula of|capital of|president of|invented by|binary tree|derivative of|integral of|atomic number)\b/i.test(q) ||
+                                 /\b\d+\s*(?:points?|marks?)\b/i.test(q);
+
+        // If it looks like a knowledge query and lacks personal applicant memory
+        const hasPersonalMemory = Boolean(
+            questionData.customContext &&
+            (questionData.customContext.includes('[DIRECT MATCH FACT]') ||
+             questionData.customContext.includes('[APPLICANT MEMORY PROFILE]') ||
+             questionData.customContext.includes('identity.') ||
+             questionData.customContext.includes('Applicant:'))
+        );
+
+        return isKnowledgeQuery && !hasPersonalMemory;
     }
 
     getStatus() {

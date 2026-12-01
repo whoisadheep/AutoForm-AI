@@ -59,6 +59,7 @@ const defaultProfile = {
   links: { linkedin: "", github: "", portfolio: "", twitter: "" },
   education: { university: "", college: "", degree: "", major: "", currentYear: "", graduationYear: "", gpa: "", rollNumber: "" },
   snippets: [],
+  customFields: [],
   rawImport: "",
   updatedAt: new Date().toISOString()
 };
@@ -70,6 +71,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadData();
   setupEventListeners();
   renderSnippets();
+  renderCustomFields();
   loadAccountStatus();
 });
 
@@ -82,6 +84,7 @@ async function loadData() {
     memoryProfile.links = { ...defaultProfile.links, ...(data.memoryProfile.links || {}) };
     memoryProfile.education = { ...defaultProfile.education, ...(data.memoryProfile.education || {}) };
     memoryProfile.snippets = data.memoryProfile.snippets || [];
+    memoryProfile.customFields = Array.isArray(data.memoryProfile.customFields) ? data.memoryProfile.customFields : [];
   }
   
   // Populate form
@@ -96,6 +99,7 @@ async function loadData() {
   
     updateSnippetCount();
     loadStoredResume();
+    loadStoredPhotoAndSig();
 }
 
 function setupEventListeners() {
@@ -255,6 +259,244 @@ function setupEventListeners() {
   });
   
   document.getElementById('btnSaveSnippet').addEventListener('click', handleSaveSnippet);
+
+  // Photo & Signature Vault Listeners
+  const btnUploadPhoto = document.getElementById('btnUploadPhoto');
+  const photoFileInput = document.getElementById('photoFileInput');
+  const btnRemovePhoto = document.getElementById('btnRemovePhoto');
+
+  if (btnUploadPhoto && photoFileInput) {
+    btnUploadPhoto.addEventListener('click', () => photoFileInput.click());
+    photoFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const storedPhoto = {
+          name: file.name,
+          type: file.type || 'image/jpeg',
+          size: file.size,
+          dataUrl: reader.result,
+          uploadedAt: new Date().toISOString()
+        };
+        await chrome.storage.local.set({ storedPhoto });
+        renderPhotoUI(storedPhoto);
+        showSaveStatus('Passport photograph saved to vault');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (btnRemovePhoto) {
+    btnRemovePhoto.addEventListener('click', async () => {
+      await chrome.storage.local.remove(['storedPhoto']);
+      renderPhotoUI(null);
+      showSaveStatus('Photograph removed');
+    });
+  }
+
+  const btnUploadSig = document.getElementById('btnUploadSig');
+  const sigFileInput = document.getElementById('sigFileInput');
+  const btnRemoveSig = document.getElementById('btnRemoveSig');
+
+  if (btnUploadSig && sigFileInput) {
+    btnUploadSig.addEventListener('click', () => sigFileInput.click());
+    sigFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const storedSignature = {
+          name: file.name,
+          type: file.type || 'image/jpeg',
+          size: file.size,
+          dataUrl: reader.result,
+          uploadedAt: new Date().toISOString()
+        };
+        await chrome.storage.local.set({ storedSignature });
+        renderSigUI(storedSignature);
+        showSaveStatus('Signature saved to vault');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (btnRemoveSig) {
+    btnRemoveSig.addEventListener('click', async () => {
+      await chrome.storage.local.remove(['storedSignature']);
+      renderSigUI(null);
+      showSaveStatus('Signature removed');
+    });
+  }
+
+  // Custom Fields Button Listener
+  const btnAddCustomField = document.getElementById('btnAddCustomField');
+  if (btnAddCustomField) {
+    btnAddCustomField.addEventListener('click', () => {
+      addCustomField();
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Photo & Signature Vault Renderers
+// ---------------------------------------------------------------------------
+
+function loadStoredPhotoAndSig() {
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+    chrome.storage.local.get(['storedPhoto', 'storedSignature'], (data) => {
+      renderPhotoUI(data.storedPhoto);
+      renderSigUI(data.storedSignature);
+    });
+  }
+}
+
+function renderPhotoUI(photo) {
+  const previewContainer = document.getElementById('photoPreviewContainer');
+  const previewImg = document.getElementById('photoPreviewImg');
+  const btnRemove = document.getElementById('btnRemovePhoto');
+  const btnUpload = document.getElementById('btnUploadPhoto');
+  if (!previewContainer || !previewImg) return;
+
+  if (photo && photo.dataUrl) {
+    previewImg.src = photo.dataUrl;
+    previewContainer.style.display = 'block';
+    if (btnRemove) btnRemove.style.display = 'inline-block';
+    if (btnUpload) btnUpload.textContent = 'Replace Photo';
+  } else {
+    previewContainer.style.display = 'none';
+    if (btnRemove) btnRemove.style.display = 'none';
+    if (btnUpload) btnUpload.textContent = 'Choose Photo';
+  }
+}
+
+function renderSigUI(sig) {
+  const previewContainer = document.getElementById('sigPreviewContainer');
+  const previewImg = document.getElementById('sigPreviewImg');
+  const btnRemove = document.getElementById('btnRemoveSig');
+  const btnUpload = document.getElementById('btnUploadSig');
+  if (!previewContainer || !previewImg) return;
+
+  if (sig && sig.dataUrl) {
+    previewImg.src = sig.dataUrl;
+    previewContainer.style.display = 'block';
+    if (btnRemove) btnRemove.style.display = 'inline-block';
+    if (btnUpload) btnUpload.textContent = 'Replace Signature';
+  } else {
+    previewContainer.style.display = 'none';
+    if (btnRemove) btnRemove.style.display = 'none';
+    if (btnUpload) btnUpload.textContent = 'Choose Signature';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Custom User-Defined Fields & Key-Value Vault
+// ---------------------------------------------------------------------------
+
+function renderCustomFields() {
+  const container = document.getElementById('customFieldsList');
+  const emptyState = document.getElementById('customFieldsEmpty');
+  if (!container) return;
+
+  const fields = memoryProfile.customFields || [];
+  container.innerHTML = '';
+
+  if (fields.length === 0) {
+    if (emptyState) emptyState.style.display = 'block';
+    return;
+  }
+  if (emptyState) emptyState.style.display = 'none';
+
+  fields.forEach((cf) => {
+    const row = document.createElement('div');
+    row.className = 'custom-field-row';
+    row.dataset.id = cf.id;
+    row.style.cssText = 'display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,0.02); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color, #333);';
+
+    const col1 = document.createElement('div');
+    col1.style.flex = '1';
+    const labelTitle = document.createElement('label');
+    labelTitle.style.cssText = 'font-size: 11px; color: var(--text-muted, #888); display: block; margin-bottom: 2px;';
+    labelTitle.textContent = 'Field Label / Question';
+    const labelInput = document.createElement('input');
+    labelInput.type = 'text';
+    labelInput.className = 'cf-label-input';
+    labelInput.value = cf.label || '';
+    labelInput.placeholder = 'e.g. Blood Group, Driving License';
+    labelInput.style.width = '100%';
+    col1.appendChild(labelTitle);
+    col1.appendChild(labelInput);
+
+    const col2 = document.createElement('div');
+    col2.style.flex = '1.5';
+    const valTitle = document.createElement('label');
+    valTitle.style.cssText = 'font-size: 11px; color: var(--text-muted, #888); display: block; margin-bottom: 2px;';
+    valTitle.textContent = 'Your Value / Answer';
+    const valInput = document.createElement('input');
+    valInput.type = 'text';
+    valInput.className = 'cf-value-input';
+    valInput.value = cf.value || '';
+    valInput.placeholder = 'e.g. O+, DL-0420110012345';
+    valInput.style.width = '100%';
+    col2.appendChild(valTitle);
+    col2.appendChild(valInput);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn btn-danger-subtle btn-small cf-delete-btn';
+    delBtn.title = 'Delete custom field';
+    delBtn.style.marginTop = '14px';
+    delBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      </svg>
+    `;
+
+    labelInput.addEventListener('input', (e) => {
+      cf.label = e.target.value;
+      debounceSave();
+    });
+
+    valInput.addEventListener('input', (e) => {
+      cf.value = e.target.value;
+      debounceSave();
+    });
+
+    delBtn.addEventListener('click', () => {
+      removeCustomField(cf.id);
+    });
+
+    row.appendChild(col1);
+    row.appendChild(col2);
+    row.appendChild(delBtn);
+    container.appendChild(row);
+  });
+}
+
+function addCustomField(label = '', value = '') {
+  if (!memoryProfile.customFields) memoryProfile.customFields = [];
+  const newField = {
+    id: 'cf_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+    label: label,
+    value: value
+  };
+  memoryProfile.customFields.push(newField);
+  renderCustomFields();
+  debounceSave();
+
+  setTimeout(() => {
+    const lastRow = document.querySelector(`.custom-field-row[data-id="${newField.id}"] .cf-label-input`);
+    if (lastRow) lastRow.focus();
+  }, 50);
+}
+
+function removeCustomField(id) {
+  if (!memoryProfile.customFields) return;
+  memoryProfile.customFields = memoryProfile.customFields.filter(cf => cf.id !== id);
+  renderCustomFields();
+  debounceSave();
+  showSaveStatus('Custom field removed');
 }
 
 // ---------------------------------------------------------------------------

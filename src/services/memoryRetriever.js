@@ -507,6 +507,32 @@ function resolveDirectSlot(questionText = '', memoryProfile = {}) {
     return { key: 'Degree / Major', value: val };
   }
 
+  // -------------------------------------------------------------
+  // Custom User-Defined Fields & Specific Answers
+  // -------------------------------------------------------------
+  const customFields = Array.isArray(memoryProfile.customFields)
+    ? memoryProfile.customFields
+    : (typeof memoryProfile.customFields === 'object' && memoryProfile.customFields !== null
+        ? Object.entries(memoryProfile.customFields).map(([label, value]) => ({ label, value }))
+        : []);
+
+  for (const cf of customFields) {
+    if (!cf || !cf.label || !cf.value) continue;
+    const lblLower = String(cf.label).toLowerCase().trim();
+    if (lblLower.length < 2) continue;
+
+    // Direct match: question contains the custom label or vice versa
+    if (qLower.includes(lblLower) || lblLower.includes(qLower)) {
+      return { key: cf.label, value: cf.value };
+    }
+
+    // Token overlap: if all tokens of custom label are present in question
+    const lblTokens = tokenize(lblLower);
+    if (lblTokens.length > 0 && lblTokens.every(t => qLower.includes(t))) {
+      return { key: cf.label, value: cf.value };
+    }
+  }
+
   return null;
 }
 
@@ -696,6 +722,26 @@ function resolveDirectChoice(questionText = '', choices = [], memoryProfile = {}
       return cl === uLower || cl.includes(uLower) || uLower.includes(cl);
     });
     if (found) return { key: 'University', answer: found };
+  }
+
+  // 9. Custom User-Defined Fields against Choices
+  const customFields = Array.isArray(memoryProfile.customFields)
+    ? memoryProfile.customFields
+    : (typeof memoryProfile.customFields === 'object' && memoryProfile.customFields !== null
+        ? Object.entries(memoryProfile.customFields).map(([label, value]) => ({ label, value }))
+        : []);
+
+  for (const cf of customFields) {
+    if (!cf || !cf.label || !cf.value) continue;
+    const lblLower = String(cf.label).toLowerCase().trim();
+    if (qLower.includes(lblLower) || lblLower.includes(qLower)) {
+      const valStr = String(cf.value).toLowerCase().trim();
+      const found = choices.find(c => {
+        const cl = String(c).toLowerCase().trim();
+        return cl === valStr || cl.includes(valStr) || valStr.includes(cl);
+      });
+      if (found) return { key: cf.label, answer: found };
+    }
   }
 
   return null;
@@ -1005,6 +1051,17 @@ function buildSmartMemoryContext({
 
   if (verifiedLines.length > 0 && !directSlot) {
     sections.push(`[USER VERIFIED PROFILE]\n${verifiedLines.join('\n')}`);
+  }
+
+  // Custom User-Defined Fields & Specific Answers
+  const customFields = Array.isArray(memoryProfile?.customFields)
+    ? memoryProfile.customFields
+    : (typeof memoryProfile?.customFields === 'object' && memoryProfile?.customFields !== null
+        ? Object.entries(memoryProfile.customFields).map(([label, value]) => ({ label, value }))
+        : []);
+  const validCfs = customFields.filter(cf => cf && cf.label && cf.value);
+  if (validCfs.length > 0 && !directSlot) {
+    sections.push(`[USER-DEFINED CUSTOM FIELDS]\n${validCfs.map(cf => `• ${cf.label}: ${cf.value}`).join('\n')}`);
   }
 
   // 7. Retrieve ranked memory snippets with deduplication

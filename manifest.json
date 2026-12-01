@@ -47,6 +47,7 @@
       ],
       "js": [
         "src/services/authService.js",
+        "src/services/imageResizer.js",
         "src/services/resumeExtractor.js",
         "src/services/memoryRetriever.js",
         "src/services/formAdapters.js",
